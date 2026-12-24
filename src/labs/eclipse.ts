@@ -79,9 +79,9 @@ export const eclipse: Lab = {
   id: "eclipse",
   tab: "Eclipse",
   title: "Size the Earth from its shadow",
-  lead: "The total lunar eclipse of 14 March 2025, at its real speed and size. Put three markers on the edge of the shadow, and the circle through them gives the size of the Earth.",
+  lead: "The total lunar eclipse of 14 March 2025, with its real timing and size. Put three markers on the edge of the shadow, and the circle through them gives the size of the Earth.",
   models: ["Globe", "Flat disc"],
-  defaults: { t: 486, wide: 0, tilt: 58, run: 0, fit: 0, x0: 0, y0: 0, x1: 0, y1: 0, x2: 0, y2: 0, auto: 1, flatfit: 0 },
+  defaults: { t: 486, wide: 0, tilt: 50, run: 0, fit: 0, x0: 0, y0: 0, x1: 0, y1: 0, x2: 0, y2: 0, auto: 1, flatfit: 0 },
   controls: [
     { kind: "range", id: "t", label: "Time", min: 237, max: 600, step: 0.5, fmt: clock, marks: [["Partial", 346], ["Deepest", 418.8], ["Leaving", 486]] },
     { kind: "choice", id: "wide", label: "View", options: [["Telescope", 0], ["Whole shadow", 1]] },
@@ -161,7 +161,7 @@ export const eclipse: Lab = {
   },
   notes: [
     "The shadow at the Moon is a little narrower than the Earth itself, by about one Moon's width, because the Sun is wider than the Earth and its light creeps in round the edges. Add that back and you get about 3.7 Moons. The accepted figure is 3.67. Aristarchus tried the same method over 2,200 years ago.",
-    "A flat disc can throw a round shadow, but only when it faces the Sun squarely. Eclipses have been seen with the Sun and Moon at every angle to the ground, and the edge has been part of a circle every time. A ball is the only shape that does that from every direction.",
+    "A flat disc can throw a round shadow, but only when it faces the Sun squarely. At any other angle the shadow is an oval, and the size you measure drifts through the eclipse, as the graph shows. Eclipses have been seen with the Sun and Moon at every angle to the ground, and the edge has been part of a circle every time. A ball is the only shape that does that from every direction.",
     "The red is real: it's sunlight bent through the ring of air round the Earth. The camera's exposure rises as the Moon darkens, as it would in a photograph. Times and sizes follow the published figures for this eclipse. The Moon's face is a mosaic from the Clementine spacecraft.",
   ],
 };
