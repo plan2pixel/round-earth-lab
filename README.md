@@ -1,23 +1,26 @@
 # Round Earth Lab
 
-Five hands-on experiments that show the Earth is round, made for [Tinkerbin](https://tinkerbin.co.uk).
+Six realistic simulations that test a round Earth against a flat one, made for [Tinkerbin](https://tinkerbin.co.uk). Every view can be split down the middle, so both predictions are seen under the same conditions.
 
-Each one starts with a guess. Then you run the experiment yourself, reach the goal, and read why it works, all on one screen. Reaching the goal never takes you away from the experiment.
+1. **Horizon:** climb from a hill to the Space Station and measure how far the horizon falls below eye level.
+2. **Ship:** zoom in up to 125 times on a container ship past the horizon, with real air refraction.
+3. **Sunbeams:** fly a drone round beams that seem to fan out, with a distant Sun or a nearby one.
+4. **Shadows:** read a one-metre rod's noon shadow in six cities and try to make a flat Earth fit them all.
+5. **Eclipse:** measure the Earth from its shadow in the lunar eclipse of 14 March 2025.
+6. **Midnight Sun:** follow the Sun for 24 hours from Antarctica, London and three other places.
 
-1. **Sunbeam Drone:** from the ground, sunbeams through clouds fan out from one spot. Fly a drone up and round in 3D and watch them turn out to be parallel. Turn on ruler lines to see where they only seem to meet.
-2. **Over the Horizon:** sail a ship away and watch the hull disappear before the mast, with a side view of the curve. Compare with a flat Earth.
-3. **Two Sticks:** repeat Eratosthenes' measurement. Find the Earth size that gives Alexandria a 7.2° shadow.
-4. **Eclipse Shadow:** drag the Moon into Earth's shadow. A ball always casts a round shadow and a flat disc doesn't.
-5. **Sunset Clock:** spin the Earth and see the sky in London, New York and Sydney at the same moment.
-
-Play it at **https://plan2pixel.github.io/round-earth-lab/**
-
-Works in a sandboxed iframe, on phones and in the 16:9 Tinkerbin player. Progress in `localStorage`, sound after the first tap with a mute button, and pause with ❚❚, P or Esc.
+There are no questions, goals or scores. Each experiment has a table of measurements, a graph and a note on what it does and doesn't show.
 
 ```bash
 npm install
 npm run dev
+npm test        # checks the physics against published figures
 npm run build
 ```
 
-Vite and TypeScript with no runtime libraries. MIT licence.
+Vite, TypeScript and WebGL 2 with no runtime libraries. Views are only redrawn when something changes, and detail drops on slow graphics chips.
+
+- `src/physics.ts` has every formula, with tests in `test/`.
+- `src/labs/` has one file for each experiment.
+
+MIT licence. Earth images: NASA Blue Marble and Black Marble, from the MIT-licensed three-globe package. Moon: Clementine 750 nm mosaic, NASA/USGS, public domain. Typeface: Archivo, SIL Open Font License.

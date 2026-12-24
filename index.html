@@ -3,120 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#070b1f" />
+    <meta name="theme-color" content="#e6ebeb" />
     <title>Round Earth Lab</title>
-    <meta name="description" content="Five hands-on experiments that show the Earth is round, from sunbeams seen by a drone to ships sinking over the horizon." />
+    <meta name="description" content="Six realistic simulations that test a round Earth against a flat one: horizon, ships, sunbeams, shadows, eclipses and the midnight Sun." />
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <section id="home" class="screen home">
-      <div class="home-inner">
-        <header class="home-head">
-          <div class="brand"><span class="logo" aria-hidden="true">🌍</span><div><h1>Round Earth Lab</h1><p class="tag">Five ways to prove the Earth is round, with your own eyes.</p></div></div>
-          <button type="button" class="icon mute" aria-label="Sound on">🔊</button>
-        </header>
-        <div class="course">
-          <div class="course-top"><b id="home-progress"></b><span id="home-pct"></span></div>
-          <div class="meter"><div id="home-bar" class="meter-fill"></div></div>
-        </div>
-        <button type="button" id="btn-continue" class="cta"></button>
-        <div id="cards" class="cards"></div>
-        <footer class="home-foot">
-          <span>The same clues scientists have used for over 2,000 years.</span>
-          <button type="button" id="btn-wipe" class="link">Start over</button>
-        </footer>
-      </div>
-    </section>
-
-    <section id="lab" class="screen lab" hidden>
-      <header class="topbar">
-        <button type="button" id="btn-back" class="icon" aria-label="All experiments">✕</button>
-        <ol class="steps" aria-label="Progress">
-          <li id="st-guess"><span></span>Guess</li>
-          <li id="st-explore"><span></span>Explore</li>
-          <li id="st-why"><span></span>Why</li>
-        </ol>
-        <button type="button" class="icon mute" aria-label="Sound on">🔊</button>
-        <button type="button" id="btn-pause" class="icon" aria-label="Pause">❚❚</button>
-      </header>
-
-      <div class="stage">
-        <div class="board">
-          <canvas id="cv" aria-label="Experiment view. Use the controls and drag things to try them."></canvas>
-          <p id="toast" class="toast" role="status" aria-live="polite"></p>
-          <div id="veil" class="veil" hidden><span>Make your guess first</span></div>
-        </div>
-
-        <aside class="panel">
-          <div class="panel-head">
-            <span id="l-emoji" class="chip-emoji" aria-hidden="true"></span>
-            <div><p id="l-topic" class="topic"></p><h2 id="l-title"></h2></div>
-          </div>
-
-          <!-- 1. Guess -->
-          <div id="pane-guess" class="pane">
-            <p class="eyebrow">Make a guess</p>
-            <p id="p-q" class="q"></p>
-            <div id="p-options" class="options" role="radiogroup"></div>
-          </div>
-
-          <!-- 2. Explore -->
-          <div id="pane-explore" class="pane" hidden>
-            <div id="tabs" class="tabs" role="tablist" hidden>
-              <button type="button" role="tab" id="tab-explore" aria-selected="true">Experiment</button>
-              <button type="button" role="tab" id="tab-why" aria-selected="false">Why it works</button>
-            </div>
-            <div id="explore-body">
-              <p id="l-intro" class="intro"></p>
-              <div id="goal" class="goal">
-                <span class="tick" aria-hidden="true"></span>
-                <div><p class="eyebrow">Challenge</p><p id="l-goal"></p></div>
-              </div>
-              <div id="controls" class="controls"></div>
-              <p id="l-readout" class="readout"></p>
-            </div>
-            <div id="why-body" hidden>
-              <p id="s-guess" class="verdict"></p>
-              <h3 id="s-title"></h3>
-              <div id="s-body" class="body"></div>
-              <ul id="s-words" class="words"></ul>
-            </div>
-          </div>
-
-          <!-- feedback bar -->
-          <div id="bar" class="bar">
-            <div class="bar-msg"><b id="bar-title"></b><span id="bar-sub"></span></div>
-            <button type="button" id="bar-btn" class="btn primary"></button>
-          </div>
-        </aside>
-      </div>
-
-      <div id="pause" class="overlay" hidden>
-        <div class="sheet">
-          <h2>Paused</h2>
-          <button type="button" id="btn-resume" class="btn primary">Carry on</button>
-          <button type="button" id="btn-restart" class="btn">Reset the experiment</button>
-          <button type="button" id="btn-quit" class="btn ghost">All experiments</button>
-        </div>
-      </div>
-
-      <div id="finish" class="overlay" hidden>
-        <div class="sheet wide">
-          <p class="big" aria-hidden="true">🌍</p>
-          <h2>You proved the Earth is round!</h2>
-          <p id="f-line" class="f-line"></p>
-          <div class="f-stats">
-            <div><b id="f-solved"></b><span>experiments</span></div>
-            <div><b id="f-guess"></b><span>good guesses</span></div>
-            <div><b id="f-time"></b><span>total time</span></div>
-          </div>
-          <button type="button" id="btn-f-home" class="btn primary">Back to all experiments</button>
-          <button type="button" id="btn-f-stay" class="btn ghost">Keep playing here</button>
-        </div>
-      </div>
-    </section>
-
+    <div class="app">
+      <nav class="tabs" aria-label="Experiments"><span class="name">Round Earth Lab</span><div id="tabs"></div></nav>
+      <main class="view" id="view">
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <canvas id="ink" role="img" aria-label="Simulation view"></canvas>
+        <div id="wipe" class="wipe" role="slider" tabindex="0" aria-label="Divider between the two models" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        <div id="models" class="models" role="radiogroup" aria-label="Model"></div>
+        <p id="hint" class="hint"></p>
+        <p id="fail" class="fail" hidden></p>
+      </main>
+      <aside class="panel" aria-label="Controls and measurements">
+        <h1 id="title"></h1>
+        <p id="lead" class="lead"></p>
+        <div id="controls" class="controls"></div>
+        <table class="readings"><thead><tr><th scope="col">Measurement</th><th scope="col" id="m-globe" class="g"></th><th scope="col" id="m-flat" class="f"></th></tr></thead><tbody id="readings"></tbody></table>
+        <canvas id="plot" role="img" aria-label="Graph comparing the two models"></canvas>
+        <details class="notes"><summary>What this shows, and what it doesn't</summary><div id="notes"></div></details>
+      </aside>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
