@@ -85,3 +85,62 @@ export function daylight(f: typeof sunAltGlobe, lat: number, lon: number, day: n
   for (let i = 0; i < 288; i++) if (f(lat, lon, day, i / 12) > -0.833) n++;
   return n / 12;
 }
+
+// ---------- Long-distance photographs ----------
+/** The rule "8 inches per mile squared", in metres. It ignores the height of the camera. */
+export const eightInches = (d: number) => 0.2032 * (d / 1609.344) ** 2;
+/** How much air bending (k) would leave exactly this much hidden. Null if no ordinary value does. */
+export function bendingNeeded(d: number, eye: number, hidden: number) {
+  if (hidden <= 0 || hidden > hiddenHeight(d, eye, -1)) return null;
+  let lo = -1, hi = 0.99; // more bending always hides less
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (hiddenHeight(d, eye, m) > hidden) lo = m; else hi = m; }
+  return lo;
+}
+/** Height on the object that sits at the waterline. Positions are pixels down the photograph. */
+export const heightAtWater = (top: number, water: number, topHeight: number, pxPerM: number) => topHeight - (water - top) / pxPerM;
+
+// ---------- Canal ----------
+/** How far the water stands above a straight line drawn between two points on it, x metres along a stretch of length L. */
+export const waterBulge = (x: number, L: number, k = 0) => (x * (L - x)) / (2 * effectiveRadius(k));
+
+// ---------- Spin ----------
+export const SPIN = 360 / 23.9345; // degrees an hour, against the stars
+export type V3 = [number, number, number];
+/** Where a free gyroscope that started out pointing due east points later, as [east, north, up]. */
+export function gyroAxis(lat: number, hours: number): V3 {
+  const t = SPIN * hours * DEG, a = lat * DEG;
+  return [Math.cos(t), -Math.sin(a) * Math.sin(t), Math.cos(a) * Math.sin(t)];
+}
+/** Share of your weight that the spin cancels at this latitude. */
+export const spinLift = (lat: number) => ((2 * Math.PI / 86164) ** 2 * R_M * Math.cos(lat * DEG) ** 2) / 9.81;
+
+// ---------- Flights ----------
+export const sphere = (lat: number, lon: number): V3 => [Math.cos(lat * DEG) * Math.cos(lon * DEG), Math.cos(lat * DEG) * Math.sin(lon * DEG), Math.sin(lat * DEG)];
+const angle = (a: V3, b: V3) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+export type LatLon = [number, number];
+export const globeKm = (a: LatLon, b: LatLon) => R_KM * angle(sphere(...a), sphere(...b));
+export const flatKm = (a: LatLon, b: LatLon) => { const p = flatXY(...a), q = flatXY(...b); return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+/** A point part of the way along the shortest route on the globe. */
+export function along(a: LatLon, b: LatLon, f: number): V3 {
+  const p = sphere(...a), q = sphere(...b), w = angle(p, q), s = Math.sin((1 - f) * w) / Math.sin(w), t = Math.sin(f * w) / Math.sin(w);
+  return [p[0] * s + q[0] * t, p[1] * s + q[1] * t, p[2] * s + q[2] * t];
+}
+
+// ---------- Stars ----------
+/** Direction to a star, as [east, north, up]. Hour angle in degrees, west positive. */
+export function starGlobe(dec: number, ha: number, lat: number): V3 {
+  const d = dec * DEG, h = ha * DEG, a = lat * DEG;
+  return [-Math.cos(d) * Math.sin(h), Math.sin(d) * Math.cos(a) - Math.cos(d) * Math.cos(h) * Math.sin(a), Math.sin(a) * Math.sin(d) + Math.cos(a) * Math.cos(d) * Math.cos(h)];
+}
+/** The same star on a flat Earth: fixed to a sheet 5,000 km up that turns above the North Pole. */
+export function starFlat(dec: number, ha: number, lat: number): V3 {
+  const p = flatXY(dec, -ha), o = flatXY(lat, 0), e = p[0] - o[0], n = p[1] - o[1], l = Math.hypot(e, n, FLAT_SUN_KM);
+  return [e / l, n / l, FLAT_SUN_KM / l];
+}
+export const polarisFlat = (lat: number) => Math.atan(FLAT_SUN_KM / Math.max(1e-6, (90 - lat) * KM_PER_DEG)) / DEG;
+
+// ---------- Level flight ----------
+/** Degrees the nose turns downwards each minute to stay level with the ground. */
+export const noseRate = (kmh: number) => kmh / 60 / R_KM / DEG;
+/** Height after flying dead straight, starting level, in km. */
+export const straightHeight = (h: number, km: number) => Math.hypot(R_KM + h, km) - R_KM;

@@ -1,13 +1,18 @@
 import type { TexName, Uniforms } from "../gl";
+export type { V3 } from "../physics";
 
 export type State = Record<string, number>;
 export type Mode = "globe" | "split" | "flat";
 export interface View { w: number; h: number; split: number; mode: Mode }
 
-export type Control =
+export type Control = Shown & (
   | { kind: "range"; id: string; label: string; min: number; max: number; step?: number; log?: boolean; fmt: (v: number) => string; marks?: [string, number][] }
   | { kind: "choice"; id: string; label: string; options: [string, number][] }
-  | { kind: "action"; id: string; label: string };
+  | { kind: "action"; id: string; label: string }
+  | { kind: "number"; id: string; label: string; unit: string; min: number; max: number; base: number; per?: [string, number] } // base: state value of one unit. per: the same for the unit used when state.imperial is set
+  | { kind: "photo"; label: string }
+);
+type Shown = { show?: (s: State) => boolean };
 
 export interface Plot {
   x: { label: string; min: number; max: number; ticks: number[]; log?: boolean; fmt?: (v: number) => string };
@@ -27,6 +32,7 @@ export interface Lab {
   models?: [string, string]; // names for the two halves, if not Globe and Flat
   sideBySide?: boolean; // draws two objects rather than one view cut in half
   detail?: number; // most pixels to draw, for the heavier views
+  noWipe?(s: State): boolean; // hides the divider and model switch
   moving?: boolean; // keeps drawing while nothing is touched
   defaults: State;
   controls: Control[];
@@ -41,6 +47,8 @@ export interface Lab {
   act?(s: State, id: string): void;
   tick?(s: State, dt: number): boolean; // true while an animation is running
   drag?: { down?(x: number, y: number, s: State, v: View): boolean; move(dx: number, dy: number, x: number, y: number, s: State, v: View): void; hint: string };
+  key?(key: string, s: State, v: View): boolean; // arrow keys on the picture
+  photo?(img: HTMLImageElement, s: State): void;
 }
 
 // ---------- Drawing on top of the picture ----------
@@ -82,3 +90,24 @@ export function line(g: CanvasRenderingContext2D, x1: number, y1: number, x2: nu
 }
 /** Narrow windows need a wider lens. */
 export const lens = (f: number, v: View) => f * Math.min(1, v.w / v.h / 1.25);
+
+/** A height scale standing beside an object, with the part below the horizon dashed in red. */
+export function ruler(g: CanvasRenderingContext2D, o: { x: number; y: (m: number) => number; top: number; hid: number; side: -1 | 1; fmt?: (m: number) => string; per?: number }) {
+  const { x, y, top, side } = o, c = side < 0 ? INK.globe : INK.flat, per = o.per ?? 1, hid = Math.min(o.hid, top);
+  const fmt = o.fmt ?? ((m: number) => `${m.toFixed(m < 10 ? 1 : 0)} m`);
+  if (hid > 0.5) line(g, x, y(0), x, y(hid), "#ff7a6b", 3, [4, 4]);
+  if (hid < top) line(g, x, y(hid), x, y(top), c, 2);
+  const px = (y(0) - y(top)) / top, step = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000].find((n) => n * per * px > 20) ?? 10000;
+  for (let m = 0; m * per <= top * 1.001; m += step) {
+    const h = m * per, last = h + step * per > top * 1.001;
+    line(g, x, y(h), x + side * 7, y(h), h < hid ? "#ff7a6b" : c, 1.5);
+    label(g, last ? fmt(h).replace(/\.0(?= )/, "") : num(m), x + side * 12, y(h), { align: side < 0 ? "right" : "left", size: 12, color: h < hid ? "#ff9d92" : INK.white });
+  }
+  const text = hid >= top ? "all hidden" : hid > 0.5 ? `${fmt(hid)} hidden` : "nothing hidden";
+  tag(g, text, x + side * 12, Math.min(y(0) + 24, g.canvas.height / g.getTransform().a - 78), hid > 0.5 ? "lost" : side < 0 ? "globe" : "flat", side < 0 ? "right" : "left");
+}
+/** Round numbers from zero to just under max. */
+export function ticks(max: number, n = 4) {
+  const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find((m) => m * p >= raw)! * p;
+  return Array.from({ length: Math.floor(max / step + 1e-9) + 1 }, (_, i) => Number((i * step).toPrecision(6)));
+}

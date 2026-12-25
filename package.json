@@ -1,9 +1,9 @@
 {
   "name": "round-earth-lab",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "Five realistic simulations that test a round Earth against a flat one. Made for Tinkerbin.",
+  "description": "Realistic simulations that test flat-Earth claims, with a checker for long-distance photos. Made for Tinkerbin.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

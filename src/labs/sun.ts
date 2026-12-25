@@ -1,21 +1,20 @@
-import { DEG, FLAT_EDGE, FLAT_SUN_KM, clamp, daylight, flatXY, solar, sunAltFlat, sunAltGlobe } from "../physics";
-import { deg, label, line, tag, type Lab, type State, type View } from "./types";
+import { DEG, FLAT_EDGE, FLAT_SUN_KM, clamp, sphere as unit, daylight, flatXY, solar, sunAltFlat, sunAltGlobe } from "../physics";
+import { deg, label, line, tag, type Lab, type State, type V3, type View } from "./types";
 
-type V3 = [number, number, number];
 export const PLACES: [string, number, number][] = [["Union Glacier, Antarctica", -79.77, -83.32], ["Sydney", -33.87, 151.21], ["Quito", -0.18, -78.47], ["London", 51.51, -0.13], ["Tromsø", 69.65, 18.96]];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const date = (d: number) => { const t = new Date(Date.UTC(2025, 0, Math.round(d))); return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`; };
 const clock = (h: number) => { const m = Math.round(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} UTC`; };
-const both = (v: View) => v.mode === "split";
+export const both = (v: View) => v.mode === "split";
 const SCALE = 1 / FLAT_EDGE; // flat map drawn with radius 1
 const SUN_UP = FLAT_SUN_KM * SCALE;
 
 // ---------- Cameras. Both sit on a circle round the object and look at its middle. ----------
 const DIST = 7;
-const lensG = (v: View) => { const a = v.w / v.h; return both(v) ? Math.min(2.75, a * 1.6) : Math.min(2.75, a * 2.6); };
-const lensF = (v: View) => { const a = v.w / v.h; return both(v) ? Math.min(3.0, a * 1.66) : Math.min(3.0, a * 2.8); };
-const shift = (v: View) => (both(v) ? v.w / v.h / 4 : 0);
-function basis(lat: number, lon: number): [V3, V3, V3] {
+export const lensG = (v: View) => { const a = v.w / v.h; return both(v) ? Math.min(2.75, a * 1.6) : Math.min(2.75, a * 2.6); };
+export const lensF = (v: View) => { const a = v.w / v.h; return both(v) ? Math.min(3.0, a * 1.66) : Math.min(3.0, a * 2.8); };
+export const shift = (v: View) => (both(v) ? v.w / v.h / 4 : 0);
+export function basis(lat: number, lon: number): [V3, V3, V3] {
   const a = lat * DEG, b = lon * DEG;
   const out: V3 = [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)];
   const right: V3 = [-Math.sin(b), Math.cos(b), 0];
@@ -23,12 +22,11 @@ function basis(lat: number, lon: number): [V3, V3, V3] {
   return [right, up, out];
 }
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (lat: number, lon: number): V3 => [Math.cos(lat * DEG) * Math.cos(lon * DEG), Math.cos(lat * DEG) * Math.sin(lon * DEG), Math.sin(lat * DEG)];
 const TILT = 40;
 // In the flat map's own space x is towards 90°E, y towards the 180° meridian, z up.
-const flatPoint = (lat: number, lon: number, up = 0): V3 => { const p = flatXY(lat, lon); return [p[0] * SCALE, p[1] * SCALE, up]; };
+export const flatPoint = (lat: number, lon: number, up = 0): V3 => { const p = flatXY(lat, lon); return [p[0] * SCALE, p[1] * SCALE, up]; };
 
-const frag = `
+export const frag = `
 uniform mat3 uG,uFm; uniform float uFg,uFf,uShift; uniform vec3 uSun,uFsun; uniform sampler2D uDay,uNight,uClouds;
 const float D=${DIST.toFixed(1)};
 vec3 surf(vec2 uv,vec2 dx,vec2 dy){ return lin(textureGrad(uDay,uv,dx,dy).rgb); }
@@ -63,20 +61,28 @@ void main(){
   put(col*.95);
 }`;
 
-const flatBasis = (s: State) => {
+export const flatBasis = (s: State) => {
   // camera outside the southern edge of the map, turned by dragging
   const b = basis(TILT, -90 + s.turn);
   return b;
 };
-function globePx(p: V3, s: State, v: View): [number, number, boolean] {
+export function globePx(p: V3, s: State, v: View): [number, number, boolean] {
   const [r, u, o] = basis(s.vlat, s.vlon), z = DIST - dot(p, o), x = v.w / 2 - shift(v) * v.h;
   return [x + ((dot(p, r) * lensG(v)) / z) * v.h, v.h / 2 - ((dot(p, u) * lensG(v)) / z) * v.h, dot(p, o) > 1 / DIST];
 }
-function flatPx(p: V3, s: State, v: View): [number, number] {
+export function flatPx(p: V3, s: State, v: View): [number, number] {
   const [r, u, o] = flatBasis(s), z = DIST - dot(p, o), x = v.w / 2 + shift(v) * v.h;
   return [x + ((dot(p, r) * lensF(v)) / z) * v.h, v.h / 2 - ((dot(p, u) * lensF(v)) / z) * v.h];
 }
 const face = (s: State) => { const p = PLACES[s.place]; s.vlat = clamp(p[1] * 0.72, -62, 62); s.vlon = p[2]; };
+
+export const turning: Lab["drag"] = {
+  hint: "Drag to turn",
+  move(dx, dy, x, _y, s, v) {
+    if (v.mode === "flat" || (v.mode === "split" && x > v.w / 2)) s.turn -= (dx / v.h) * 90;
+    else { s.vlon -= (dx / v.h) * 110; s.vlat = clamp(s.vlat + (dy / v.h) * 110, -85, 85); }
+  },
+};
 
 export const sun: Lab = {
   id: "sun",
@@ -123,13 +129,7 @@ export const sun: Lab = {
   onSet(s, id) { if (id === "place") face(s); if (id === "utc") s.run = 0; },
   act(s) { s.run = s.run ? 0 : 24; },
   tick(s, dt) { if (!s.run) return false; const d = Math.min(s.run, dt * 2); s.utc = (s.utc + d) % 24; s.run = Math.max(0, s.run - d); return true; },
-  drag: {
-    hint: "Drag to turn",
-    move(dx, dy, x, _y, s, v) {
-      if (v.mode === "flat" || (v.mode === "split" && x > v.w / 2)) s.turn -= (dx / v.h) * 90;
-      else { s.vlon -= (dx / v.h) * 110; s.vlat = clamp(s.vlat + (dy / v.h) * 110, -85, 85); }
-    },
-  },
+  drag: turning,
   readings(s) {
     const [, lat, lon] = PLACES[s.place], other = PLACES[s.place === 3 ? 0 : 3], d = (f: typeof sunAltGlobe, p = PLACES[s.place]) => { const h = daylight(f, p[1], p[2], s.day); return h >= 24 ? "24 h, never sets" : h <= 0 ? "0 h, never rises" : `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, "0")} min`; };
     let lo = 90, hi = -90, flo = 90, fhi = -90;

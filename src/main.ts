@@ -7,8 +7,17 @@ import { ship } from "./labs/ship";
 import { beams } from "./labs/beams";
 import { shadows } from "./labs/shadows";
 import { sun } from "./labs/sun";
+import { check } from "./labs/check";
+import { canal } from "./labs/canal";
+import { spin } from "./labs/spin";
+import { flights } from "./labs/flights";
+import { stars } from "./labs/stars";
+import { plane } from "./labs/plane";
+import { CLAIMS, type Claim } from "./claims";
 
-const LABS: Lab[] = [horizon, ship, beams, shadows, sun];
+const LABS: Lab[] = [horizon, ship, beams, shadows, sun]; // these have their own tabs
+const MORE: Lab[] = [check, canal, spin, flights, stars, plane]; // these are reached through a claim
+const find = (id: string) => [...LABS, ...MORE].find((l) => l.id === id);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const view = $("view"), glCanvas = $<HTMLCanvasElement>("gl"), ink = $<HTMLCanvasElement>("ink"), wipe = $("wipe");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -50,6 +59,49 @@ function radios(options: [string, number][], id: string, name: string) {
   return row;
 }
 
+function numberBox(c: Extract<Control, { kind: "number" }>) {
+  const box = el("label", "num"), row = el("span"), input = el("input"), unit = el("i");
+  unit.style.fontStyle = "normal";
+  input.type = "number"; input.inputMode = "decimal"; input.step = "any";
+  const per = () => (state.imperial && c.per ? c.per[1] : c.base);
+  row.append(input, unit); box.append(c.label, row);
+  input.addEventListener("input", () => {
+    const v = Number(input.value) * per(), ok = input.value !== "" && v >= c.min * c.base && v <= c.max * c.base;
+    row.classList.toggle("bad", !ok);
+    input.setAttribute("aria-invalid", String(!ok));
+    if (ok) set(c.id, v);
+  });
+  input.addEventListener("blur", () => { row.classList.remove("bad"); input.removeAttribute("aria-invalid"); touch(); });
+  refresh.push(() => {
+    unit.textContent = state.imperial && c.per ? c.per[0] : c.unit;
+    if (document.activeElement !== input) input.value = String(Number((state[c.id] / per()).toPrecision(5)));
+  });
+  return box;
+}
+function photoButton(text: string) {
+  const box = el("div", "photo"), b = el("label", "", text), input = el("input"), note = el("span", "", "It stays on your device.");
+  input.type = "file"; input.accept = "image/*"; input.setAttribute("aria-label", text);
+  b.append(input); box.append(b, note);
+  input.addEventListener("change", () => {
+    const f = input.files?.[0], owner = lab;
+    input.value = "";
+    if (!f) return;
+    const url = URL.createObjectURL(f), img = new Image(), done = () => URL.revokeObjectURL(url);
+    img.onload = async () => {
+      await img.decode().catch(() => {});
+      done();
+      if (lab !== owner) return;
+      note.textContent = "It stays on your device.";
+      lab.photo?.(img, state);
+      ink.tabIndex = 0;
+      touch();
+    };
+    img.onerror = () => { done(); note.textContent = "That file didn't open as a picture. Try a JPEG or PNG."; };
+    img.src = url;
+  });
+  return box;
+}
+
 function build(c: Control) {
   if (c.kind === "action") {
     const b = el("button", "act", c.label);
@@ -58,9 +110,11 @@ function build(c: Control) {
     if (c.id === "run") refresh.push(() => { b.textContent = state.run ? "Stop" : c.label; });
     return b;
   }
+  if (c.kind === "photo") return photoButton(c.label);
+  if (c.kind === "number") return numberBox(c);
   const box = el("div", "ctl");
   if (c.kind === "choice") {
-    if (c.options.length <= 3) box.classList.add("row");
+    if (c.options.length <= 3 && c.options.join("").length + c.label.length < 42) box.classList.add("row");
     const top = el("div", "top"); top.append(el("span", "", c.label));
     box.append(top, radios(c.options, c.id, c.label));
     return box;
@@ -128,6 +182,39 @@ ink.addEventListener("pointermove", (e) => {
 });
 for (const t of ["pointerup", "pointercancel"]) ink.addEventListener(t, () => { held = false; });
 
+ink.addEventListener("keydown", (e) => { if (lab.key?.(e.key, state, viewNow())) { e.preventDefault(); touch(); } });
+
+// ---------- Claims ----------
+const claimsPage = $("claims"), panelBox = document.querySelector<HTMLElement>(".panel")!;
+let now: Claim | undefined;
+const claimsTab = el("button", "", "Check a claim");
+claimsTab.type = "button";
+claimsTab.addEventListener("click", openClaims);
+$("tabs").append(claimsTab);
+const openClaim = (c: Claim) => open(find(c.lab)!, c);
+{
+  const own = el("button", "own", "Check your own photo"), head = el("header"), words = el("div"), page = el("div");
+  own.type = "button";
+  own.addEventListener("click", () => open(check));
+  words.append(el("h1", "", "Check a claim"), el("p", "", "Pick something you've heard. The simulation opens already set up to test it, on a round Earth and a flat one."));
+  head.append(words, own);
+  page.append(head);
+  for (const topic of new Set(CLAIMS.map((c) => c.topic))) {
+    const s = el("section"), list = el("ul");
+    for (const c of CLAIMS.filter((c) => c.topic === topic)) {
+      const li = el("li"), b = el("button");
+      b.type = "button";
+      b.append(el("b", "", `“${c.says}”`), el("span", "", c.test));
+      b.addEventListener("click", () => openClaim(c));
+      li.append(b); list.append(li);
+    }
+    s.append(el("h2", "", topic), list); page.append(s);
+  }
+  claimsPage.append(page);
+}
+$("all").addEventListener("click", openClaims);
+$("next").addEventListener("click", () => openClaim(CLAIMS[(CLAIMS.indexOf(now!) + 1) % CLAIMS.length]));
+
 // ---------- Switching experiment ----------
 const tabButtons = LABS.map((l) => {
   const b = el("button", "", l.tab);
@@ -136,26 +223,48 @@ const tabButtons = LABS.map((l) => {
   $("tabs").append(b);
   return b;
 });
-function open(l: Lab) {
+function show(page: "claims" | "lab", tab: HTMLElement) {
+  claimsPage.hidden = page !== "claims";
+  view.hidden = panelBox.hidden = page === "claims";
+  for (const b of [claimsTab, ...tabButtons]) b.setAttribute("aria-current", String(b === tab));
+  tab.scrollIntoView({ block: "nearest", inline: "center" });
+}
+function openClaims() {
+  show("claims", claimsTab);
+  store.set("last", "claims");
+}
+/** Open an experiment from its tab, or set up for a claim. */
+function open(l: Lab, claim?: Claim) {
   lab = l;
-  state = saved.get(l) ?? { ...l.defaults };
-  saved.set(l, state);
-  store.set("last", l.id);
-  tabButtons.forEach((b, i) => { b.setAttribute("aria-current", String(LABS[i] === l)); if (LABS[i] === l) b.scrollIntoView({ block: "nearest", inline: "center" }); });
-  $("title").textContent = l.title;
-  $("lead").textContent = l.lead;
+  state = claim ? { ...l.defaults, ...claim.set } : saved.get(l) ?? { ...l.defaults };
+  if (claim) { mode = "split"; split = 0.5; } else saved.set(l, state);
+  now = claim;
+  const tab = tabButtons[LABS.indexOf(l)];
+  show("lab", claim || !tab ? claimsTab : tab);
+  store.set("last", claim || !tab ? "claims" : l.id);
+  $("back").hidden = !claim;
+  $("title").textContent = claim ? `“${claim.says}”` : l.title;
+  $("lead").textContent = claim ? claim.answer : l.lead;
   refresh = [];
-  const acts = el("div", "acts"), items = l.controls.map((c) => [c, build(c)] as const);
-  acts.append(...items.filter(([c]) => c.kind === "action").map(([, e]) => e));
-  $("controls").replaceChildren(...(acts.children.length ? [acts] : []), ...items.filter(([c]) => c.kind !== "action").map(([, e]) => e));
+  // buttons go together at the top and number boxes sit side by side
+  const acts = el("div", "acts"), nums = el("div", "nums"), out: HTMLElement[] = [];
+  for (const c of l.controls) {
+    const e = build(c), group = c.kind === "action" ? acts : c.kind === "number" ? nums : null;
+    if (c.show) refresh.push(() => { e.hidden = !c.show!(state); });
+    if (group) { group.append(e); if (!out.includes(group)) out.push(group); } else out.push(e);
+  }
+  if (l.controls[0].kind !== "photo" && acts.firstChild) { out.splice(out.indexOf(acts), 1); out.unshift(acts); }
+  $("controls").replaceChildren(...out);
   const [g, f] = names();
-  for (const [m, b] of modeButtons) b.textContent = m === "globe" ? g : m === "flat" ? f : l.sideBySide ? "Both" : "Split";
+  for (const [m, b] of modeButtons) b.textContent = m === "globe" ? g : m === "flat" ? f : "Split";
   $("m-globe").textContent = g; $("m-flat").textContent = f;
   $("notes").replaceChildren(...l.notes.map((n) => el("p", "", n)));
   $("hint").textContent = l.drag?.hint ?? "";
   $("hint").classList.remove("gone");
   view.classList.toggle("grab", !!l.drag);
-  document.querySelector(".panel")!.scrollTop = 0;
+  ink.tabIndex = -1;
+  panelBox.scrollTop = 0;
+  panel();
   touch();
 }
 
@@ -190,7 +299,9 @@ function paint(q = quality) {
 function panel() {
   for (const f of refresh) f();
   for (const [m, b] of modeButtons) b.setAttribute("aria-checked", String(m === mode));
-  wipe.hidden = mode !== "split" || !!lab.sideBySide;
+  const cutView = !lab.sideBySide && !lab.noWipe?.(state);
+  modeButtons[1][1].textContent = cutView ? "Split" : "Both";
+  wipe.hidden = mode !== "split" || !cutView;
   wipe.style.left = `${split * 100}%`;
   wipe.setAttribute("aria-valuenow", String(Math.round(split * 100)));
   const rows = lab.readings(state), body = $("readings");
@@ -208,7 +319,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 function step(dt: number, gap = 16) {
-  if (document.hidden) return;
+  if (document.hidden || view.hidden) return;
   const running = lab.tick?.(state, dt) ?? false;
   if (running) dirty = true;
   const waves = !!lab.moving && !still;
@@ -228,14 +339,15 @@ function step(dt: number, gap = 16) {
 new ResizeObserver(touch).observe(view);
 void document.fonts?.ready.then(touch);
 start();
-open(LABS.find((l) => l.id === store.get("last", "")) ?? LABS[0]);
+if (store.get<string>("last", "") === "claims") { open(LABS[0]); openClaims(); }
+else open(LABS.find((l) => l.id === store.get<string>("last", "")) ?? LABS[0]);
 requestAnimationFrame(frame);
 
 // For tests: open an experiment, change its settings and draw one frame.
 declare global { interface Window { __lab: unknown } }
 window.__lab = {
-  ids: LABS.map((l) => l.id),
+  ids: [...LABS, ...MORE].map((l) => l.id),
   hold() { stepping = true; },
-  go(id: string, s: State = {}, m: Mode = "split", cut = 0.5, dt = 0) { open(LABS.find((l) => l.id === id)!); Object.assign(state, s); mode = m; split = cut; dirty = true; step(dt); return renderer?.loading; },
+  go(id: string, s: State = {}, m: Mode = "split", cut = 0.5, dt = 0) { open(find(id)!); Object.assign(state, s); mode = m; split = cut; dirty = true; step(dt); return renderer?.loading; },
   get state() { return state; }, get quality() { return quality; }, set quality(q: number) { quality = q; },
 };

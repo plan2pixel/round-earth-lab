@@ -1,4 +1,4 @@
-import { DEG, FLAT_EDGE, dipFlat, dipGlobe, horizonKm, horizonRise, radiusFromDip } from "../physics";
+import { DEG, R_KM, FLAT_EDGE, dipFlat, dipGlobe, horizonKm, horizonRise, radiusFromDip } from "../physics";
 import { INK, deg, label, line, num, tag, type Lab, type State, type View } from "./types";
 
 // The picture is always 36 mm wide, like a full-frame photograph, so the lens numbers mean what they do on a real camera.
@@ -14,8 +14,14 @@ const north = [-Math.sin(LAT) * Math.cos(LON), -Math.sin(LAT) * Math.sin(LON), M
 const fwd = up.map((_, i) => north[i] * Math.cos(HEAD) + east[i] * Math.sin(HEAD));
 const right = up.map((_, i) => east[i] * Math.cos(HEAD) - north[i] * Math.sin(HEAD));
 
-const frag = `
-uniform float uH; uniform mat3 uM; uniform sampler2D uDay,uClouds;
+/** Which part of the globe is below, after flying this many km forwards. */
+export function ground(km: number) {
+  const a = km / R_KM, c = Math.cos(a), n = Math.sin(a);
+  return [...right, ...up.map((u, i) => u * c + fwd[i] * n), ...fwd.map((f, i) => f * c - up[i] * n)];
+}
+
+export const frag = `
+uniform float uHg,uHf,uTip; uniform vec2 uGo; uniform mat3 uM; float uH; uniform sampler2D uDay,uClouds;
 const float R=6371.; const vec3 SUN=normalize(vec3(-.62,.78,-.28));
 const vec3 BR=vec3(5.8,13.5,33.1)*1e-3; const float BM=1.5e-3; const float TOP=80.;
 bool fl;
@@ -29,19 +35,20 @@ vec2 shell(vec3 d,float a){
 float chap(float h,float H,float mu){ if(fl) return exp(-h/H)*H/max(mu,.02); float c=sqrt(1.5708*(R+h)/H); return exp(-h/H)*H*c/((c-1.)*max(mu,0.)+1.); }
 vec3 tau(float h,float mu){ return BR*chap(h,8.,mu)+BM*1.1*chap(h,1.2,mu)+vec3(.65,1.88,.085)*1e-3*15.*smoothstep(45.,15.,h)/max(mu,.15); }
 vec3 ground(vec3 p,float t){
+  vec2 w=p.xz+uGo;
   vec3 n; if(fl){ float a=length(p.xz)/R; vec2 q=p.xz/max(length(p.xz),1e-4); n=vec3(q.x*sin(a),cos(a),q.y*sin(a)); } else n=normalize(vec3(p.x,R+p.y,p.z));
   vec3 e=uM*n; vec2 uv=vec2(atan(e.y,e.x)/(2.*PI)+.5,.5-asin(clamp(e.z,-1.,1.))/PI);
   float foot=t/(uF*uRes.y); float g=max(foot/max(-normalize(p-vec3(0,uH,0)).y,.03),foot);
   float lod=clamp(log2(g/9.8),0.,8.);
   vec3 c=lin(textureLod(uDay,uv,lod).rgb)*vec3(1.12,1.12,1.0);
   float water=smoothstep(.0,.06,c.b-c.r);
-  float dt=(fbm(p.xz*.55+90.)-.48)*smoothstep(3.,.3,g)+(fbm(p.xz*6.)-.48)*smoothstep(.25,.02,g);
+  float dt=(fbm(w*.55+90.)-.48)*smoothstep(3.,.3,g)+(fbm(w*6.)-.48)*smoothstep(.25,.02,g);
   c*=1.+dt*mix(1.5,.35,water);
   // clouds seen from above
   float base=textureLod(uClouds,uv,lod).r;
-  vec2 q=p.xz*.13; q+=(vec2(n2(q*3.1),n2(q*3.1+70.))-.5)*.35; float s=fbm(q)*.62+fbm(q*7.3+31.)*.38*smoothstep(9.,1.,g)+.19*smoothstep(1.,9.,g);
+  vec2 q=w*.13; q+=(vec2(n2(q*3.1),n2(q*3.1+70.))-.5)*.35; float s=fbm(q)*.62+fbm(q*7.3+31.)*.38*smoothstep(9.,1.,g)+.19*smoothstep(1.,9.,g);
   vec2 q2=q-SUN.xz/SUN.y*.35; float s2=fbm(q2)*.62+.38*fbm(q2*7.3+31.)*smoothstep(9.,1.,g)+.19*smoothstep(1.,9.,g);
-  float th=.60-.17*base; float lo=smoothstep(3.,.9,g), wd=mix(.16,.09,lo), k=smoothstep(th,th+wd,s)*lo, k2=smoothstep(th,th+wd,s2)*lo; float far=smoothstep(.30,.95,base+(fbm(p.xz*.022)-.48)*.5)*(1.-lo); k=max(k,far); k2=max(k2,far);
+  float th=.60-.17*base; float lo=smoothstep(3.,.9,g), wd=mix(.16,.09,lo), k=smoothstep(th,th+wd,s)*lo, k2=smoothstep(th,th+wd,s2)*lo; float far=smoothstep(.30,.95,base+(fbm(w*.022)-.48)*.5)*(1.-lo); k=max(k,far); k2=max(k2,far);
   c*=1.-.45*k2;
   c=mix(c,vec3(.80)*(1.-.25*smoothstep(th+.05,th+.25,s2)),k*.93);
   return c;
@@ -66,7 +73,7 @@ vec3 sky(vec3 d){
   if(hit){ vec3 p=o+d*g.x; vec3 up=fl?vec3(0,1,0):normalize(vec3(p.x,R+p.y,p.z)); float nl=max(dot(up,SUN),0.); col+=T*ground(p,g.x)*(exp(-tau(0.,nl))*nl*2.0+vec3(.05,.08,.13)); }
   return col;
 }
-void main(){ fl=flatSide(); vec3 c=sky(camRay(screen()))*.46; float y=dot(c,vec3(.3,.59,.11)); put(max(mix(vec3(y),c,1.22),0.)); }`;
+void main(){ fl=flatSide(); uH=fl?uHf:uHg; vec3 d=camRay(screen()); if(!fl){ float a=cos(uTip),b=sin(uTip); d=vec3(d.x,d.y*a+d.z*b,d.z*a-d.y*b); } vec3 c=sky(d)*.46; float y=dot(c,vec3(.3,.59,.11)); put(max(mix(vec3(y),c,1.22),0.)); }`;
 
 const yOf = (below: number, s: State, v: View) => v.h / 2 - lensF(s, v) * Math.tan(-below * DEG - pitch(s, v)) * v.h;
 
@@ -94,7 +101,7 @@ export const horizon: Lab = {
   ],
   frag,
   textures: ["uDay", "uClouds"],
-  uniforms: (s, v) => ({ uH: s.h, uF: lensF(s, v), uPitch: pitch(s, v), uM: [...right, ...up, ...fwd] }),
+  uniforms: (s, v) => ({ uHg: s.h, uHf: s.h, uTip: 0, uGo: [0, 0], uF: lensF(s, v), uPitch: pitch(s, v), uM: ground(0) }),
   overlay(g, s, v) {
     const level = yOf(0, s, v), dip = dipGlobe(s.h);
     line(g, 0, level, v.w, level, INK.white, 1.25, [9, 7]);

@@ -1,5 +1,6 @@
 import { clamp, effectiveRadius, hiddenHeight, seaHorizon } from "../physics";
-import { INK, label, lens, line, num, tag, type Lab, type State, type View } from "./types";
+import { SEA } from "./sea";
+import { label, lens, num, ruler, type Lab, type State, type View } from "./types";
 
 const LEN = 210, TOP = 52;
 const autoZoom = (d: number) => clamp((d * 0.72) / LEN, 1, 125);
@@ -10,7 +11,7 @@ function aim(s: State, v: View) {
   return Math.atan((TOP * 0.36 - drop * w - s.eye) / s.d);
 }
 
-const frag = `
+const frag = `${SEA}
 uniform float uD,uEye,uReff,uFoot;
 bool fl; const vec3 SUN=normalize(vec3(-.55,.42,-.72));
 float box(vec3 p,vec3 c,vec3 b){ vec3 q=abs(p-c)-b; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.); }
@@ -39,10 +40,6 @@ vec3 shipCol(vec3 p,vec3 n,float px){
   else if(gMat<3.5) c=p.y>31.?vec3(.36,.05,.03):vec3(.58,.56,.5); else c=vec3(.55);
   return c;
 }
-vec3 skyc(vec3 d){
-  float e=max(d.y,0.); vec3 c=mix(vec3(.58,.68,.76),vec3(.20,.38,.66),1.-exp(-e*(3.+9.*smoothstep(1.,60.,uF)*uF*.12)));
-  float cl=smoothstep(.50,.72,fbm(vec2(d.x*14.+3.,d.y*60.+uTime*.01))); c=mix(c,vec3(.86,.85,.83),cl*.5*smoothstep(.01,.08,e)); return c*1.05;
-}
 void main(){
   fl=flatSide(); vec2 p=screen();
   float ppx=1./(uF*uRes.y);
@@ -50,18 +47,10 @@ void main(){
   float sh=(n2(vec2(p.x*uF*9.,p.y*90.-uTime*3.))-.5); p+=sh*vec2(.9,.5)*uF*8e-6;
   vec3 d=camRay(p); vec3 haze=vec3(.58,.68,.76); float H=uEye;
   // sea
-  float ts=-1.;
-  if(fl){ if(d.y<0.) ts=-H/d.y; } else { float b=(uReff+H)*d.y,c=H*(2.*uReff+H),D=b*b-c; if(D>0.&&d.y<0.) ts=c/(-b+sqrt(D)); }
+  float ts=toSea(d,H,uReff,fl);
   vec3 col=skyc(d); float dist=1e6;
   if(ts>0.){
-    dist=ts; float x=d.x*ts, z=d.z*ts; float fx=ts*ppx;
-    float lz=log(z)*64.; float wx=1.6+fx*7.;
-    lz+=(n2(vec2(x/(wx*4.),lz*.22))-.5)*7.+(n2(vec2(x/(wx*1.3),lz*.7))-.5)*2.4; float w1=n2(vec2(x/wx+uTime*.5,lz*1.7+uTime*1.1)), w2=n2(vec2(x/(wx*3.1)-uTime*.3,lz*.6+uTime*.6)), w3=n2(vec2(x/(wx*11.),lz*.21-uTime*.1));
-    float w=w1*.45+w2*.35+w3*.3;
-    float fres=mix(.16,.62,smoothstep(.3,.8,w));
-    vec3 deep=vec3(.012,.060,.085); col=mix(deep,skyc(vec3(d.x,.10+.25*w,1.))*.86,fres);
-    col+=vec3(.9,.86,.78)*pow(smoothstep(.72,.98,w1*.6+w2*.45),3.)*.35;
-    col=mix(col,haze,1.-exp(-ts/90000.));
+    dist=ts; col=mix(sea(d,ts,ppx),haze,1.-exp(-ts/90000.));
   }
   // ship, standing on the water at distance uD
   float y0=fl?0.:-uD*uD/(2.*uReff); float yaw=.42, cy=cos(yaw), sy=sin(yaw); vec3 o=vec3(0,H,0);
@@ -108,21 +97,9 @@ export const ship: Lab = {
     const ppm = (lens(s.zoom, v) * v.h) / s.d;
     const drop = (s.d * s.d) / (2 * effectiveRadius(s.k)), hid = Math.min(TOP, hiddenHeight(s.d, s.eye, s.k));
     if (ppm * TOP < 36) { label(g, `The ship is ${num(ppm * LEN)} pixels long. Zoom in.`, v.w / 2, v.h / 2 + 34, { align: "center" }); return; }
-    const scale = (x: number, y0: number, h: number, c: string, side: -1 | 1) => {
-      const Y = (m: number) => toY(y0 + m, s, v);
-      if (h > 0.5) line(g, x, Y(0), x, Y(h), "#ff7a6b", 3, [4, 4]);
-      line(g, x, Y(h), x, Y(TOP), c, 2);
-      const step = ppm * 10 > 20 ? 10 : 25;
-      for (let m = 0; m <= 50; m += step) {
-        line(g, x, Y(m), x + side * 7, Y(m), m < h ? "#ff7a6b" : c, 1.5);
-        label(g, `${m}${m === 50 ? " m" : ""}`, x + side * 12, Y(m), { align: side < 0 ? "right" : "left", size: 12, color: m < h ? "#ff9d92" : INK.white });
-      }
-      const text = h > 0.5 ? `${h.toFixed(h < 10 ? 1 : 0)} m hidden` : "nothing hidden";
-      tag(g, text, x + side * 12, Y(0) + 24, h > 0.5 ? "lost" : side < 0 ? "globe" : "flat", side < 0 ? "right" : "left");
-    };
     const half = Math.min((LEN / 2) * ppm * 0.98 + 22, v.w / 2 - 98);
-    if (v.mode !== "flat") scale(v.w / 2 - half, -drop, hid, INK.globe, -1);
-    if (v.mode !== "globe") scale(v.w / 2 + half, 0, 0, INK.flat, 1);
+    if (v.mode !== "flat") ruler(g, { x: v.w / 2 - half, y: (m) => toY(m - drop, s, v), top: TOP, hid, side: -1 });
+    if (v.mode !== "globe") ruler(g, { x: v.w / 2 + half, y: (m) => toY(m, s, v), top: TOP, hid: 0, side: 1 });
   },
   readings: (s) => [
     ["Ship hidden below the horizon", `${hiddenHeight(s.d, s.eye, s.k).toFixed(1)} m`, "0 m"],
