@@ -14,6 +14,18 @@ export const dipFlat = (h: number) => Math.atan(h / FLAT_EDGE) / DEG;
 export const radiusFromDip = (h: number, dip: number) => (h * Math.cos(dip * DEG)) / (1 - Math.cos(dip * DEG));
 export const horizonKm = (h: number) => Math.sqrt(h * (2 * R_KM + h));
 
+/** How far the middle of the horizon stands above its ends in a photograph, as a share of the picture's width.
+ *  For a distortion-free lens on a 36 mm wide frame, pointed at the horizon. */
+export function horizonRise(h: number, mm: number) {
+  const dip = dipGlobe(h) * DEG, u = 18 / mm, want = -Math.sin(dip);
+  let lo = -1, hi = 0; // find the ray at the edge of the picture that also meets the horizon
+  for (let i = 0; i < 50; i++) {
+    const m = (lo + hi) / 2;
+    if ((m * Math.cos(dip) - Math.sin(dip)) / Math.hypot(u, m, 1) < want) lo = m; else hi = m;
+  }
+  return (-hi * mm) / 36;
+}
+
 // ---------- Ship ----------
 /** Air bends light slightly round the curve. k = 0 is no bending, about 0.13 is typical. */
 export const effectiveRadius = (k: number) => R_M / (1 - k);
@@ -43,27 +55,7 @@ export const shadowFlat = (km: number, sunKm: number) => Math.atan(km / sunKm) /
 /** How high a flat-Earth Sun must be to give this shadow angle. */
 export const sunHeightNeeded = (km: number, angle: number) => km / Math.tan(angle * DEG);
 
-// ---------- Lunar eclipse of 14 March 2025 (all sizes in arcminutes) ----------
-export const ECL = {
-  moon: 14.88,
-  umbra: 39.28,
-  penumbra: 71.45,
-  offset: 19.03, // closest approach of the Moon's centre to the middle of the shadow
-  rate: 0.4632, // per minute
-  mid: 6 * 60 + 58.78, // minutes after 00:00 UTC
-};
-/** Middle of the shadow relative to the Moon, x to the west (right), y to the north. */
-export const shadowCentre = (min: number): [number, number] => [(min - ECL.mid) * ECL.rate, -ECL.offset];
 export type P2 = [number, number];
-export function circleThrough(a: P2, b: P2, c: P2): { x: number; y: number; r: number } | null {
-  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-  if (Math.abs(d) < 1e-3) return null;
-  const q = (p: P2) => p[0] * p[0] + p[1] * p[1];
-  const x = (q(a) * (b[1] - c[1]) + q(b) * (c[1] - a[1]) + q(c) * (a[1] - b[1])) / d;
-  const y = (q(a) * (c[0] - b[0]) + q(b) * (a[0] - c[0]) + q(c) * (b[0] - a[0])) / d;
-  return { x, y, r: Math.hypot(a[0] - x, a[1] - y) };
-}
-
 // ---------- The Sun through the day ----------
 /** Sun's declination and the equation of time (minutes), from the day of the year. */
 export function solar(day: number, utc: number) {

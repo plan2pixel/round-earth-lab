@@ -1,8 +1,10 @@
-import { DEG, FLAT_EDGE, dipFlat, dipGlobe, horizonKm, radiusFromDip } from "../physics";
-import { INK, deg, label, lens, line, num, tag, type Lab, type View } from "./types";
+import { DEG, FLAT_EDGE, dipFlat, dipGlobe, horizonKm, horizonRise, radiusFromDip } from "../physics";
+import { INK, deg, label, line, num, tag, type Lab, type State, type View } from "./types";
 
-const F = 0.95;
-const pitch = (h: number) => -(9 + 0.42 * dipGlobe(h)) * DEG;
+// The picture is always 36 mm wide, like a full-frame photograph, so the lens numbers mean what they do on a real camera.
+const lensF = (s: State, v: View) => ((s.lens / 36) * v.w) / v.h;
+/** Tilt that keeps eye level and the globe's horizon both in the picture. */
+const pitch = (s: State, v: View) => -Math.max(Math.atan(0.27 / lensF(s, v)), dipGlobe(s.h) * DEG - Math.atan(0.22 / lensF(s, v)));
 
 // Looking south-west from above New Mexico: Baja California and the Gulf come into view.
 const LAT = 33 * DEG, LON = -106 * DEG, HEAD = 238 * DEG;
@@ -39,7 +41,7 @@ vec3 ground(vec3 p,float t){
   float base=textureLod(uClouds,uv,lod).r;
   vec2 q=p.xz*.13; q+=(vec2(n2(q*3.1),n2(q*3.1+70.))-.5)*.35; float s=fbm(q)*.62+fbm(q*7.3+31.)*.38*smoothstep(9.,1.,g)+.19*smoothstep(1.,9.,g);
   vec2 q2=q-SUN.xz/SUN.y*.35; float s2=fbm(q2)*.62+.38*fbm(q2*7.3+31.)*smoothstep(9.,1.,g)+.19*smoothstep(1.,9.,g);
-  float th=.60-.17*base; float lo=smoothstep(14.,2.,g), wd=mix(.16,.09,lo), k=smoothstep(th,th+wd,s)*lo, k2=smoothstep(th,th+wd,s2)*lo; float far=smoothstep(.30,.95,base+(fbm(p.xz*.022)-.48)*.5)*(1.-lo); k=max(k,far); k2=max(k2,far);
+  float th=.60-.17*base; float lo=smoothstep(3.,.9,g), wd=mix(.16,.09,lo), k=smoothstep(th,th+wd,s)*lo, k2=smoothstep(th,th+wd,s2)*lo; float far=smoothstep(.30,.95,base+(fbm(p.xz*.022)-.48)*.5)*(1.-lo); k=max(k,far); k2=max(k2,far);
   c*=1.-.45*k2;
   c=mix(c,vec3(.80)*(1.-.25*smoothstep(th+.05,th+.25,s2)),k*.93);
   return c;
@@ -66,11 +68,11 @@ vec3 sky(vec3 d){
 }
 void main(){ fl=flatSide(); vec3 c=sky(camRay(screen()))*.46; float y=dot(c,vec3(.3,.59,.11)); put(max(mix(vec3(y),c,1.22),0.)); }`;
 
-const yOf = (below: number, h: number, v: View) => v.h / 2 - lens(F, v) * Math.tan(-below * DEG - pitch(h)) * v.h;
+const yOf = (below: number, s: State, v: View) => v.h / 2 - lensF(s, v) * Math.tan(-below * DEG - pitch(s, v)) * v.h;
 
 /** Screen height of the globe's horizon at a given x, found by stepping down until the ray points at the dip angle. */
-function limbY(x: number, h: number, v: View) {
-  const f = lens(F, v), a = pitch(h), px = (x - v.w / 2) / v.h, want = -Math.sin(dipGlobe(h) * DEG);
+function limbY(x: number, s: State, v: View) {
+  const f = lensF(s, v), a = pitch(s, v), px = (x - v.w / 2) / v.h, want = -Math.sin(dipGlobe(s.h) * DEG);
   let lo = -3, hi = 1;
   for (let i = 0; i < 40; i++) {
     const m = (lo + hi) / 2, up = (m * Math.cos(a) + f * Math.sin(a)) / Math.hypot(px, m, f);
@@ -84,16 +86,17 @@ export const horizon: Lab = {
   tab: "Horizon",
   title: "Climb and watch the horizon drop",
   lead: "The dashed line is eye level, as a surveyor's level would show it. Climb, and measure how far below it the horizon falls.",
-  defaults: { h: 39, ruler: 0 },
+  defaults: { h: 39, lens: 50, ruler: 0 },
   controls: [
     { kind: "range", id: "h", label: "Height", min: 0.1, max: 420, log: true, fmt: (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${v.toFixed(v < 100 ? 1 : 0)} km`), marks: [["Hill", 0.3], ["Airliner", 11], ["Concorde", 18], ["Stratos jump", 39], ["Space Station", 420]] },
+    { kind: "choice", id: "lens", label: "Camera lens", options: [["Wide, 24 mm", 24], ["Normal, 50 mm", 50]] },
     { kind: "choice", id: "ruler", label: "Straight edge", options: [["Off", 0], ["On", 1]] },
   ],
   frag,
   textures: ["uDay", "uClouds"],
-  uniforms: (s, v) => ({ uH: s.h, uF: lens(F, v), uPitch: pitch(s.h), uM: [...right, ...up, ...fwd] }),
+  uniforms: (s, v) => ({ uH: s.h, uF: lensF(s, v), uPitch: pitch(s, v), uM: [...right, ...up, ...fwd] }),
   overlay(g, s, v) {
-    const level = yOf(0, s.h, v), dip = dipGlobe(s.h);
+    const level = yOf(0, s, v), dip = dipGlobe(s.h);
     line(g, 0, level, v.w, level, INK.white, 1.25, [9, 7]);
     label(g, "Eye level", 14, level - 14);
     const xg = v.mode === "split" ? Math.max(70, v.split * v.w * 0.5) : v.w / 2;
@@ -103,15 +106,16 @@ export const horizon: Lab = {
       if (y - level > 6) { line(g, x, level, x, y, c, 2); line(g, x - 9, y, x + 9, y, c, 2); }
       tag(g, `${deg(a)} below`, x + 14, y - level > 34 ? (level + y) / 2 : y + 18, m);
     };
-    if (v.mode !== "flat") mark(xg, limbY(xg, s.h, v), dip, "globe");
-    if (v.mode !== "globe") mark(xf, yOf(dipFlat(s.h), s.h, v), dipFlat(s.h), "flat");
+    if (v.mode !== "flat") mark(xg, limbY(xg, s, v), dip, "globe");
+    if (v.mode !== "globe") mark(xf, yOf(dipFlat(s.h), s, v), dipFlat(s.h), "flat");
     if (s.ruler && v.mode !== "flat") {
       const x2 = v.mode === "split" ? v.split * v.w : v.w;
-      line(g, 0, limbY(0, s.h, v), x2, limbY(x2, s.h, v), "#ffe27a", 1.5);
+      line(g, 0, limbY(0, s, v), x2, limbY(x2, s, v), "#ffe27a", 1.5);
     }
   },
   readings: (s) => [
     ["Horizon below eye level", deg(dipGlobe(s.h)), deg(dipFlat(s.h))],
+    ["Curve across the picture", `${(horizonRise(s.h, s.lens) * 100).toFixed(1)}% of its width`, "none"],
     ["Distance to the horizon", `${num(horizonKm(s.h))} km`, `${num(FLAT_EDGE)} km (the edge)`],
     ["Earth's radius from this angle", `${num(radiusFromDip(s.h, dipGlobe(s.h)))} km`, "none"],
   ],
@@ -121,6 +125,7 @@ export const horizon: Lab = {
     globe: dipGlobe, flat: dipFlat, now: s.h,
   }),
   notes: [
+    "The curve is to scale. The picture is as wide as a full-frame photograph, and a normal 50 mm lens shows roughly what your eye does. From the Space Station that makes the middle of the horizon stand about 3% of the picture's width above its ends. A 24 mm wide lens nearly doubles that without anything about the Earth changing, so always ask which lens took a photo.",
     "This is the test that needs no trust in photographs. Camera lenses can bend a straight horizon, but a level and an angle scale don't care about the lens. Al-Biruni used the same measurement from a mountain about a thousand years ago to work out the size of the Earth.",
     "From an airliner the horizon sits about 3° below eye level. That's easy to measure with a theodolite app, even though the curve itself is hard to see by eye at that height.",
     "Bending of light by the air is left out here. It makes the real angle slightly smaller, by up to a tenth near the ground and much less from high up.",

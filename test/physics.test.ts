@@ -23,17 +23,12 @@ test("one flat Sun height cannot fit every city", () => {
   assert.ok(Math.max(...h) - Math.min(...h) > 1000);
   for (const s of P.SITES) near((P.siteKm(s) / (s.lat - P.SOLSTICE_LAT)) * 360, 40030, 1);
 });
-test("eclipse contacts match the published times for 14 March 2025", () => {
-  const at = (r: number) => Math.sqrt(r * r - P.ECL.offset ** 2) / P.ECL.rate;
-  near(P.ECL.mid - at(P.ECL.umbra + P.ECL.moon), 5 * 60 + 9.42, 0.5); // U1
-  near(P.ECL.mid - at(P.ECL.umbra - P.ECL.moon), 6 * 60 + 26.0, 0.5); // U2
-  near(P.ECL.mid + at(P.ECL.umbra - P.ECL.moon), 7 * 60 + 32.07, 0.5); // U3
-  near(P.ECL.mid + at(P.ECL.umbra + P.ECL.moon), 8 * 60 + 48.35, 0.5); // U4
-  near(P.ECL.mid - at(P.ECL.penumbra + P.ECL.moon), 3 * 60 + 57.2, 0.5); // P1
-});
-test("circle fit", () => {
-  const c = P.circleThrough([5, 0], [0, 5], [-5, 0])!;
-  near(c.r, 5, 1e-9);
+test("the horizon's curve in a photograph matches a separate 3D projection", () => {
+  // worked out apart from the app, by projecting points on a 3D sphere's horizon through a pinhole camera
+  near(P.horizonRise(420, 24) * 100, 6.2, 0.06);
+  near(P.horizonRise(420, 50) * 100, 3.2, 0.06);
+  near(P.horizonRise(39, 50) * 100, 0.97, 0.01);
+  near(P.horizonRise(11, 50) * 100, 0.51, 0.01);
 });
 test("the Sun's path", () => {
   near(P.solar(172, 12).dec, 23.44, 0.05);

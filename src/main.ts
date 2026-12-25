@@ -6,10 +6,9 @@ import { horizon } from "./labs/horizon";
 import { ship } from "./labs/ship";
 import { beams } from "./labs/beams";
 import { shadows } from "./labs/shadows";
-import { eclipse } from "./labs/eclipse";
 import { sun } from "./labs/sun";
 
-const LABS: Lab[] = [horizon, ship, beams, shadows, eclipse, sun];
+const LABS: Lab[] = [horizon, ship, beams, shadows, sun];
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const view = $("view"), glCanvas = $<HTMLCanvasElement>("gl"), ink = $<HTMLCanvasElement>("ink"), wipe = $("wipe");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;

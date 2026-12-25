@@ -1,11 +1,10 @@
 import dayUrl from "./assets/earth-day.webp";
 import nightUrl from "./assets/earth-night.webp";
 import cloudsUrl from "./assets/clouds.webp";
-import moonUrl from "./assets/moon.webp";
 import { coverageMap, noiseMap } from "./noise";
 
 export type Uniforms = Record<string, number | number[]>;
-export type TexName = "uDay" | "uNight" | "uClouds" | "uMoon" | "uNoise" | "uCover";
+export type TexName = "uDay" | "uNight" | "uClouds" | "uNoise" | "uCover";
 
 const VERT = `#version 300 es
 in vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`;
@@ -77,12 +76,12 @@ export class Renderer {
       const gl = this.gl, t = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      this.finish(name !== "uMoon", false);
+      this.finish(true, false);
       this.tex.set(name, t);
       this.pending.delete(name);
       this.onChange();
     };
-    img.src = { uDay: dayUrl, uNight: nightUrl, uClouds: cloudsUrl, uMoon: moonUrl }[name];
+    img.src = { uDay: dayUrl, uNight: nightUrl, uClouds: cloudsUrl }[name];
   }
   get loading() { return this.pending.size > 0; }
 
