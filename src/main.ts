@@ -86,18 +86,18 @@ function photoButton(text: string) {
     const f = input.files?.[0], owner = lab;
     input.value = "";
     if (!f) return;
-    const url = URL.createObjectURL(f), img = new Image(), done = () => URL.revokeObjectURL(url);
+    const read = new FileReader(), img = new Image(); // a data address works in stricter frames than a blob one
     img.onload = async () => {
       await img.decode().catch(() => {});
-      done();
       if (lab !== owner) return;
       note.textContent = "It stays on your device.";
       lab.photo?.(img, state);
       ink.tabIndex = 0;
       touch();
     };
-    img.onerror = () => { done(); note.textContent = "That file didn't open as a picture. Try a JPEG or PNG."; };
-    img.src = url;
+    img.onerror = () => { note.textContent = "That file didn't open as a picture. Try a JPEG or PNG."; };
+    read.onload = () => { img.src = String(read.result); };
+    read.readAsDataURL(f);
   });
   return box;
 }
