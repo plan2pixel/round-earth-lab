@@ -125,7 +125,7 @@ export const horizon: Lab = {
     globe: dipGlobe, flat: dipFlat, now: s.h,
   }),
   notes: [
-    "The curve is to scale. The picture is as wide as a full-frame photograph, and a normal 50 mm lens shows roughly what your eye does. From the Space Station that makes the middle of the horizon stand about 3% of the picture's width above its ends. A 24 mm wide lens nearly doubles that without anything about the Earth changing, so always ask which lens took a photo.",
+    "The curve is to scale. The picture is as wide as a full-frame photograph, and a normal 50 mm lens shows roughly what your eye does. From the Space Station that makes the middle of the horizon stand about 3% of the picture's width above its ends. A 24 mm wide lens nearly doubles that without anything about the Earth changing, so always ask which lens took a photo. NASA photograph ISS072-E-354948, taken from 415 km up with a 28 mm lens, shows a curve of 5.8%. The same sums used here give 5.4%, and a real lens bends the picture slightly.",
     "This is the test that needs no trust in photographs. Camera lenses can bend a straight horizon, but a level and an angle scale don't care about the lens. Al-Biruni used the same measurement from a mountain about a thousand years ago to work out the size of the Earth.",
     "From an airliner the horizon sits about 3° below eye level. That's easy to measure with a theodolite app, even though the curve itself is hard to see by eye at that height.",
     "Bending of light by the air is left out here. It makes the real angle slightly smaller, by up to a tenth near the ground and much less from high up.",
