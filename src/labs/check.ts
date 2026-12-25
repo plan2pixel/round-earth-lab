@@ -101,6 +101,8 @@ export const check: Lab = {
   title: "Check a long-distance photo",
   lead: "Put in how far away something is, how tall it is and how high the camera was. You'll see how much each Earth would hide. Then add your own photo and measure it.",
   moving: true,
+  wheel: "pz",
+  wheelDoes: "enlarge",
   defaults: { ...EXAMPLES[1][1], ex: 1, k: 0.13, imperial: 0, photo: 0, second: 100, by: 0, mm: 600, m0: 0.25, m1: 0.45, m2: 0.7, pz: 1, pcx: 0.5, pcy: 0.5, sel: 0 },
   controls: [
     { kind: "photo", label: "Add your photo" },
@@ -204,7 +206,7 @@ export const check: Lab = {
     return {
       x: { label: s.imperial ? "Distance, miles" : "Distance, km", min: 0, max: X, ticks: ticks(X) },
       y: { label: s.imperial ? "Feet hidden" : "Metres hidden", min: 0, max: Y, ticks: ticks(Y, 3), fmt: (n) => (n >= 1000 ? `${n / 1000}k` : String(n)) },
-      globe: (x) => hiddenHeight(x * u, s.eye, s.k) / w, flat: () => 0, now: s.d / u, lines: [{ y: s.top / w, name: "top of the object" }],
+      globe: (x) => hiddenHeight(x * u, s.eye, s.k) / w, flat: () => 0, now: s.d / u, scrub: ["d", u], lines: [{ y: s.top / w, name: "top of the object" }],
     };
   },
   notes: [

@@ -93,6 +93,8 @@ export const horizon: Lab = {
   tab: "Horizon",
   title: "Climb and watch the horizon drop",
   lead: "The dashed line is eye level, as a surveyor's level would show it. Climb, and measure how far below it the horizon falls.",
+  wheel: "h",
+  wheelDoes: "climb",
   defaults: { h: 39, lens: 50, ruler: 0 },
   controls: [
     { kind: "range", id: "h", label: "Height", min: 0.1, max: 420, log: true, fmt: (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${v.toFixed(v < 100 ? 1 : 0)} km`), marks: [["Hill", 0.3], ["Airliner", 11], ["Concorde", 18], ["Stratos jump", 39], ["Space Station", 420]] },
@@ -129,7 +131,7 @@ export const horizon: Lab = {
   plot: (s) => ({
     x: { label: "Height, km", min: 0.1, max: 420, log: true, ticks: [0.1, 1, 10, 100] },
     y: { label: "Degrees below eye level", min: 0, max: 21, ticks: [0, 5, 10, 15, 20] },
-    globe: dipGlobe, flat: dipFlat, now: s.h,
+    globe: dipGlobe, flat: dipFlat, now: s.h, scrub: ["h", 1],
   }),
   notes: [
     "The curve is to scale. The picture is as wide as a full-frame photograph, and a normal 50 mm lens shows roughly what your eye does. From the Space Station that makes the middle of the horizon stand about 3% of the picture's width above its ends. A 24 mm wide lens nearly doubles that without anything about the Earth changing, so always ask which lens took a photo. NASA photograph ISS072-E-354948, taken from 415 km up with a 28 mm lens, shows a curve of 5.8%. The same sums used here give 5.4%, and a real lens bends the picture slightly.",

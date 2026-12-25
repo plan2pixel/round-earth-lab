@@ -99,7 +99,7 @@ export const spin: Lab = {
   plot: (s) => ({
     x: { label: "Hours", min: 0, max: 24, ticks: [0, 6, 12, 18, 24] },
     y: { label: "Angle from the start", min: 0, max: 180, ticks: [0, 90, 180], fmt: (n) => `${n}°` },
-    globe: (x) => drift({ ...s, t: x }), flat: () => 0, now: s.t,
+    globe: (x) => drift({ ...s, t: x }), flat: () => 0, now: s.t, scrub: ["t", 1],
   }),
   notes: [
     "You feel changes in motion, not motion itself. A turn that takes a whole day is so gentle that nothing in your body can sense it, just as you can't see an hour hand move. A sensitive enough instrument can.",

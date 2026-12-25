@@ -59,7 +59,7 @@ export const plane: Lab = {
     const Y = 30;
     return {
       x: { label: "Minutes flying dead straight", min: 0, max: 30, ticks: [0, 10, 20, 30] }, y: { label: "Altitude, km", min: 0, max: Y, ticks: ticks(Y, 3) },
-      globe: (x) => straightHeight(H0, (s.kmh * x) / 60), flat: () => H0, now: s.min,
+      globe: (x) => straightHeight(H0, (s.kmh * x) / 60), flat: () => H0, now: s.min, scrub: ["min", 1],
     };
   },
   notes: [

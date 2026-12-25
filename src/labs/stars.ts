@@ -91,7 +91,7 @@ export const stars: Lab = {
   plot: (s) => ({
     x: { label: "Latitude, south to north", min: -90, max: 90, ticks: [-90, -45, 0, 45, 90], fmt: (n) => `${n}°` },
     y: { label: "Height of Polaris", min: -90, max: 90, ticks: [-90, -45, 0, 45, 90], fmt: (n) => `${n}°` },
-    globe: (x) => x, flat: (x) => polarisFlat(x), now: s.lat, lines: [{ y: 0, name: "horizon" }],
+    globe: (x) => x, flat: (x) => polarisFlat(x), now: s.lat, scrub: ["lat", 1], lines: [{ y: 0, name: "horizon" }],
   }),
   notes: [
     "From the northern half of the world, stars circle a point near Polaris. From the southern half they circle a different point, in the constellation Octans, and they go round it the other way. People in Australia, South Africa and Chile all see it by looking due south, although on the flat map those are three different directions.",

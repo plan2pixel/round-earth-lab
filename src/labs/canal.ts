@@ -52,8 +52,8 @@ export const canal: Lab = {
   moving: true,
   defaults: { L: 9656, h: 4.06, k: 0.13 },
   controls: [
-    { kind: "range", id: "L", label: "Distance to the far marker", min: 2000, max: 20000, step: 4, fmt: (v) => `${(v / 1000).toFixed(1)} km, ${(v / 1609.344).toFixed(1)} miles` },
-    { kind: "range", id: "h", label: "Height of all three above the water", min: 0.5, max: 8, step: 0.02, fmt: (v) => `${v.toFixed(2)} m` },
+    { kind: "range", id: "L", label: "Far marker", min: 2000, max: 20000, step: 4, fmt: (v) => `${(v / 1000).toFixed(1)} km, ${(v / 1609.344).toFixed(1)} miles` },
+    { kind: "range", id: "h", label: "Height above the water", min: 0.5, max: 8, step: 0.02, fmt: (v) => `${v.toFixed(2)} m` },
     { kind: "range", id: "k", label: "Air bending the light", min: 0, max: 0.95, step: 0.01, fmt: (v) => v.toFixed(2), marks: [["None", 0], ["Typical", 0.13], ["Warm air on cool water", 0.9]] },
   ],
   frag,

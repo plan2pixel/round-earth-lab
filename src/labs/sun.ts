@@ -145,7 +145,7 @@ export const sun: Lab = {
     return {
       x: { label: "Time, UTC", min: 0, max: 24, ticks: [0, 6, 12, 18, 24], fmt: (v) => `${v}:00` },
       y: { label: "Sun's height in the sky", min: -90, max: 90, ticks: [-90, -45, 0, 45, 90], fmt: (v) => `${v}°` },
-      globe: (x) => sunAltGlobe(lat, lon, s.day, x), flat: (x) => sunAltFlat(lat, lon, s.day, x), now: s.utc,
+      globe: (x) => sunAltGlobe(lat, lon, s.day, x), flat: (x) => sunAltFlat(lat, lon, s.day, x), now: s.utc, scrub: ["utc", 1],
       lines: [{ y: 0, name: "horizon" }],
     };
   },

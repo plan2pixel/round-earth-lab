@@ -3,7 +3,7 @@ export type { V3 } from "../physics";
 
 export type State = Record<string, number>;
 export type Mode = "globe" | "split" | "flat";
-export interface View { w: number; h: number; split: number; mode: Mode }
+export interface View { w: number; h: number; split: number; mode: Mode; mix: number } // mix: 1 on the globe alone, 0.5 on both, 0 on the flat Earth
 
 export type Control = Shown & (
   | { kind: "range"; id: string; label: string; min: number; max: number; step?: number; log?: boolean; fmt: (v: number) => string; marks?: [string, number][] }
@@ -21,6 +21,7 @@ export interface Plot {
   flat?: (x: number) => number;
   points?: { x: number; y: number; name: string; on?: boolean }[];
   now?: number;
+  scrub?: [string, number]; // the setting that dragging on the graph changes, and how many of its units one x unit is
   lines?: { y: number; name: string }[];
 }
 
@@ -32,6 +33,8 @@ export interface Lab {
   models?: [string, string]; // names for the two halves, if not Globe and Flat
   sideBySide?: boolean; // draws two objects rather than one view cut in half
   detail?: number; // most pixels to draw, for the heavier views
+  wheel?: string; // the setting that scrolling or pinching the picture changes
+  wheelDoes?: string; // what that does, as in "Scroll to zoom"
   noWipe?(s: State): boolean; // hides the divider and model switch
   moving?: boolean; // keeps drawing while nothing is touched
   defaults: State;
@@ -52,7 +55,7 @@ export interface Lab {
 }
 
 // ---------- Drawing on top of the picture ----------
-export const INK = { globe: "#8fd0ff", flat: "#ffb56b", white: "#ffffff" };
+export const INK = { globe: "#6cb8ff", flat: "#ffa45c", white: "#ffffff" };
 export const deg = (v: number, dp = 2) => `${v.toFixed(dp)}°`;
 export const num = (v: number, dp = 0) => v.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
@@ -68,16 +71,18 @@ export function label(g: CanvasRenderingContext2D, s: string, x: number, y: numb
   g.fillStyle = o.color ?? INK.white;
   g.fillText(s, x, y);
 }
-/** A measurement on a small paper tag, in the colour of its model. x is the left, middle or right of the tag. */
-export function tag(g: CanvasRenderingContext2D, s: string, x: number, y: number, model: "globe" | "flat" | "lost", align: CanvasTextAlign = "left", size = 14) {
-  g.font = `660 ${size}px Archivo, system-ui, sans-serif`;
-  const w = g.measureText(s).width + 12, h = size + 9, max = g.canvas.width / g.getTransform().a - w - 6;
-  const l = Math.max(6, Math.min(max, align === "center" ? x - w / 2 : align === "right" ? x - w : x));
-  g.fillStyle = "rgba(243,246,246,.94)";
-  g.beginPath(); g.roundRect(l, y - h / 2, w, h, 3); g.fill();
-  g.fillStyle = { globe: "#0f5f9e", flat: "#a8480a", lost: "#b3261e" }[model];
-  g.textAlign = "left"; g.textBaseline = "middle";
-  g.fillText(s, l + 6, y + 0.5);
+/** A measurement in a small dark pill, with a dot in the colour of its model. x is the left, middle or right of it. */
+export function tag(g: CanvasRenderingContext2D, s: string, x: number, y: number, model: "globe" | "flat" | "lost", align: CanvasTextAlign = "left", size = 13) {
+  g.font = `600 ${Math.min(size, 14)}px Archivo, system-ui, sans-serif`;
+  const w = g.measureText(s).width + 31, h = 28, max = g.canvas.width / g.getTransform().a - w - 8;
+  const l = Math.max(8, Math.min(max, align === "center" ? x - w / 2 : align === "right" ? x - w : x));
+  g.fillStyle = "rgba(14,17,20,.78)";
+  g.beginPath(); g.roundRect(l, y - h / 2, w, h, h / 2); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 1; g.stroke();
+  g.fillStyle = { globe: "#6cb8ff", flat: "#ffa45c", lost: "#ff7a6b" }[model];
+  g.beginPath(); g.arc(l + 13, y, 4, 0, 7); g.fill();
+  g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillText(s, l + 22, y + 0.5);
 }
 export function line(g: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color = INK.white, w = 1.5, dash: number[] = []) {
   g.lineCap = "butt";

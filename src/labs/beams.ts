@@ -41,7 +41,7 @@ function realSpread(s: State, flat: boolean) {
   return m;
 }
 function seenSpread(s: State, flat: boolean) {
-  const v: View = { w: 1600, h: 900, split: 1, mode: "globe" };
+  const v: View = { w: 1600, h: 900, split: 1, mode: "globe", mix: 1 };
   const a = HOLES.map((_, i) => {
     const [g, t] = beam(i, s, flat, DECK), p = project(g, s, v), q = project(t, s, v);
     return p[2] > 0.02 && q[2] > 0.02 ? Math.atan2(q[0] - p[0], p[1] - q[1]) / DEG : null;
@@ -158,7 +158,7 @@ export const beams: Lab = {
   plot: (s) => ({
     x: { label: "Distance to the Sun, km", min: 5, max: 5000, log: true, ticks: [5, 50, 500, 5000] },
     y: { label: "Real angle between beams", min: 0, max: 90, ticks: [0, 30, 60, 90], fmt: (v) => `${v}°` },
-    globe: () => 0, flat: (x) => realSpread({ ...s, near: x }, true), now: s.near,
+    globe: () => 0, flat: (x) => realSpread({ ...s, near: x }, true), now: s.near, scrub: ["near", 1],
   }),
   notes: [
     "Both Suns are placed in exactly the same part of the sky, so the view from the ground is nearly the same. Only the view from the side tells them apart. The fan is perspective, like railway lines that seem to meet in the distance.",

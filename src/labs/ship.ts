@@ -7,8 +7,7 @@ const autoZoom = (d: number) => clamp((d * 0.72) / LEN, 1, 125);
 // Angle the camera is tilted to: at the ship, halfway between the two predictions when both are shown.
 function aim(s: State, v: View) {
   const drop = (s.d * s.d) / (2 * effectiveRadius(s.k));
-  const w = v.mode === "globe" ? 1 : v.mode === "flat" ? 0 : 0.5;
-  return Math.atan((TOP * 0.36 - drop * w - s.eye) / s.d);
+  return Math.atan((TOP * 0.36 - drop * v.mix - s.eye) / s.d);
 }
 
 const frag = `${SEA}
@@ -82,11 +81,13 @@ export const ship: Lab = {
   title: "Zoom in on a ship past the horizon",
   lead: "A 52 m tall container ship, seen through a superzoom camera from the shore. If the hull were only too small to see, zooming in would bring it back.",
   moving: true,
+  wheel: "zoom",
+  wheelDoes: "zoom",
   defaults: { d: 22000, eye: 3, zoom: autoZoom(22000), k: 0.13, manual: 0 },
   controls: [
     { kind: "range", id: "d", label: "Distance", min: 2000, max: 40000, step: 100, fmt: (v) => `${(v / 1000).toFixed(1)} km` },
     { kind: "range", id: "zoom", label: "Zoom", min: 1, max: 125, log: true, fmt: (v) => `×${v < 10 ? v.toFixed(1) : Math.round(v)}` },
-    { kind: "range", id: "eye", label: "Camera height above the sea", min: 1, max: 60, log: true, fmt: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)} m` },
+    { kind: "range", id: "eye", label: "Camera height", min: 1, max: 60, log: true, fmt: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)} m` },
     { kind: "choice", id: "k", label: "Air bending the light", options: [["None", 0], ["Typical", 0.13], ["Strong", 0.5]] },
   ],
   onSet(s, id) { if (id === "zoom") s.manual = 1; else if (id === "d" && !s.manual) s.zoom = autoZoom(s.d); },
@@ -109,7 +110,7 @@ export const ship: Lab = {
   plot: (s) => ({
     x: { label: "Distance, km", min: 0, max: 40, ticks: [0, 10, 20, 30, 40] },
     y: { label: "Metres hidden", min: 0, max: 60, ticks: [0, 20, 40, 60] },
-    globe: (x) => hiddenHeight(x * 1000, s.eye, s.k), flat: () => 0, now: s.d / 1000,
+    globe: (x) => hiddenHeight(x * 1000, s.eye, s.k), flat: () => 0, now: s.d / 1000, scrub: ["d", 1000],
     lines: [{ y: 12.5, name: "deck" }, { y: 44, name: "bridge" }],
   }),
   notes: [

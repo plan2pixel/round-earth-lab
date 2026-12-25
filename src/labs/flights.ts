@@ -85,7 +85,7 @@ export const flights: Lab = {
     const r = R(s), a = globeKm(r.a, r.b), b = flatKm(r.a, r.b), v = a / r.hours, X = Math.max(r.hours * 1.15, Math.min(30, (b / v) * 1.05));
     return {
       x: { label: "Hours since take-off", min: 0, max: X, ticks: ticks(X) }, y: { label: "Thousand km to go", min: 0, max: Math.max(a, b) / 950, ticks: ticks(Math.max(a, b) / 950, 3) },
-      globe: (x) => Math.max(0, a - v * x) / 1000, flat: (x) => Math.max(0, b - v * x) / 1000, now: Math.min(s.t, X),
+      globe: (x) => Math.max(0, a - v * x) / 1000, flat: (x) => Math.max(0, b - v * x) / 1000, now: Math.min(s.t, X), scrub: ["t", 1],
     };
   },
   notes: [

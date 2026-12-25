@@ -91,17 +91,17 @@ export const shadows: Lab = {
       line(g, tip[0], tip[1], q[0], q[1], c, 2);
       tag(g, deg(angle, 1), q[0], q[1] + 4, m, "center", 16);
       const x = v.w / 2 + off * v.h;
-      if (v.mode === "split") tag(g, name, x, 24, m, "center", 13); else tag(g, name, 14, 24, m);
+      if (v.mode === "split") tag(g, name, x, v.w < 560 ? 76 : 24, m, "center", 13); else tag(g, name, 14, 24, m);
     };
     const o = shift(v);
-    if (v.mode !== "flat") put(a, -o, "globe", `${site.name}, real shadow`);
-    if (v.mode !== "globe") put(b, o, "flat", `Flat Earth, Sun ${num(s.sun)} km up`);
+    if (v.mode !== "flat") put(a, -o, "globe", v.w < 560 ? site.name : `${site.name}, real shadow`);
+    if (v.mode !== "globe") put(b, o, "flat", v.w < 560 ? `Sun ${num(s.sun)} km up` : `Flat Earth, Sun ${num(s.sun)} km up`);
     if (v.mode === "split") line(g, v.w / 2, 0, v.w / 2, v.h, "#fff", 1);
   },
   readings(s) {
     const [a, b] = angles(s), km = siteKm(SITES[s.site]);
     return [
-      [`Shadow angle, ${num(km)} km north`, deg(a, 1), `${deg(b, 1)} (${b >= a ? "+" : "−"}${Math.abs(b - a).toFixed(1)}°)`],
+      [`Shadow angle, ${num(km)} km north`, deg(a, 1), Math.abs(b - a) < 0.05 ? deg(b, 1) : `${deg(b, 1)} (${b >= a ? "+" : "−"}${Math.abs(b - a).toFixed(1)}°)`],
       ["Distance round the Earth from this city", `${num((km / a) * 360)} km`, "none"],
       ["Sun height that fits this city", "any, if far away", `${num(sunHeightNeeded(km, a))} km`],
     ];

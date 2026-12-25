@@ -29,4 +29,4 @@ Vite, TypeScript and WebGL 2 with no runtime libraries. Views are only redrawn w
 - `src/claims.ts` has the claims and how each one sets up its simulation.
 - `src/labs/` has one file for each experiment.
 
-MIT licence. Earth images: NASA Blue Marble and Black Marble, from the MIT-licensed three-globe package. Star catalogue: d3-celestial, BSD licence. Typeface: Archivo, SIL Open Font License.
+MIT licence. The interface uses components from beUI by Saurabh Chauhan (MIT, see `src/beui/LICENSE`) and motion recipes from transitions.dev by Jakub Antalik. Earth images: NASA Blue Marble and Black Marble, from the MIT-licensed three-globe package. Star catalogue: d3-celestial, BSD licence. Typeface: Archivo, SIL Open Font License.
